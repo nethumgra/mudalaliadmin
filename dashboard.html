@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Mudalali Mama</title>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { 'mudalali-green': '#3a6a4a', 'ai-purple': '#8b5cf6' } } }
+        }
+    </script>
+    <style>
+        .ai-pulse { animation: pulse-purple 2s infinite; }
+        @keyframes pulse-purple { 0% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(139, 92, 246, 0); } 100% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0); } }
+        .filter-dropdown { transition: all 0.3s ease; transform-origin: top right; }
+        .filter-dropdown.hidden { transform: scale(0.95); opacity: 0; pointer-events: none; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans">
+
+    <div id="sidebar-container"></div>
+
+    <main class="md:ml-64 p-8 mt-12 md:mt-0">
+        
+        <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+            <h1 class="text-3xl font-bold text-gray-800">Admin Dashboard</h1>
+            
+            <button onclick="openAIModal()" class="bg-ai-purple text-white px-5 py-2 rounded-full shadow-lg hover:bg-purple-600 transition transform hover:scale-105 flex items-center gap-2">
+                <i class="fa fa-robot"></i> AI Report
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-mudalali-green">
+                <p class="text-gray-500 text-sm font-semibold uppercase">Total Revenue</p>
+                <h2 class="text-3xl font-bold mt-2" id="stat-revenue">Rs. 0.00</h2>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-blue-500">
+                <p class="text-gray-500 text-sm font-semibold uppercase">Total Orders</p>
+                <h2 class="text-3xl font-bold mt-2" id="stat-orders">0</h2>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-yellow-500">
+                <p class="text-gray-500 text-sm font-semibold uppercase">Pending Sellers</p>
+                <h2 class="text-3xl font-bold mt-2">0</h2>
+                <a href="sellers.html" class="text-yellow-600 text-xs font-bold underline mt-1 block">Review now</a>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-red-500">
+                <p class="text-gray-500 text-sm font-semibold uppercase">Customers</p>
+                <h2 class="text-3xl font-bold mt-2" id="stat-customers">0</h2>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm overflow-visible border border-gray-200 relative">
+            <div class="p-5 border-b border-gray-100 flex flex-col md:flex-row justify-between items-center gap-4">
+                <h3 class="font-bold text-xl text-gray-700">Recent Orders</h3>
+                
+                <div class="flex gap-2 w-full md:w-auto">
+                    <div class="relative flex-grow md:w-80">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3">
+                            <i class="fa fa-search text-gray-400"></i>
+                        </span>
+                        <input type="text" id="order-search" class="w-full py-2 pl-10 pr-4 text-sm text-gray-700 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-mudalali-green" placeholder="Search by Item or Seller...">
+                    </div>
+
+                    <div class="relative">
+                        <button onclick="toggleFilterMenu()" class="bg-white border border-gray-300 text-gray-600 hover:text-mudalali-green hover:border-mudalali-green px-3 py-2 rounded-lg shadow-sm transition-colors">
+                            <i class="fa fa-filter"></i>
+                        </button>
+                        
+                        <div id="filter-menu" class="filter-dropdown hidden absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-xl border border-gray-200 z-20 p-4">
+                            <div class="flex justify-between items-center mb-3">
+                                <h4 class="font-bold text-gray-700 text-sm">Filter Orders</h4>
+                                <button onclick="resetFilters()" class="text-xs text-red-500 hover:underline">Reset</button>
+                            </div>
+                            
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="text-xs font-semibold text-gray-500 block mb-1">Year</label>
+                                    <select id="filter-year" class="w-full p-2 border rounded text-sm bg-gray-50">
+                                        <option value="">All Years</option>
+                                        <option value="2024">2024</option>
+                                        <option value="2025">2025</option>
+                                        <option value="2026">2026</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="text-xs font-semibold text-gray-500 block mb-1">Month</label>
+                                    <select id="filter-month" class="w-full p-2 border rounded text-sm bg-gray-50">
+                                        <option value="">All Months</option>
+                                        <option value="0">January</option>
+                                        <option value="1">February</option>
+                                        <option value="2">March</option>
+                                        <option value="3">April</option>
+                                        <option value="4">May</option>
+                                        <option value="5">June</option>
+                                        <option value="6">July</option>
+                                        <option value="7">August</option>
+                                        <option value="8">September</option>
+                                        <option value="9">October</option>
+                                        <option value="10">November</option>
+                                        <option value="11">December</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="text-xs font-semibold text-gray-500 block mb-1">Price Range (LKR)</label>
+                                    <div class="flex gap-2">
+                                        <input type="number" id="filter-min-price" placeholder="Min" class="w-1/2 p-2 border rounded text-sm">
+                                        <input type="number" id="filter-max-price" placeholder="Max" class="w-1/2 p-2 border rounded text-sm">
+                                    </div>
+                                </div>
+                                <button onclick="applyFilters()" class="w-full bg-mudalali-green text-white py-2 rounded-lg font-bold text-sm hover:bg-green-800 transition">Apply Filters</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-gray-600">
+                    <thead class="bg-gray-50 text-gray-700 uppercase text-xs font-bold">
+                        <tr>
+                            <th class="p-4">Order ID</th>
+                            <th class="p-4">Customer</th>
+                            <th class="p-4">Item</th>
+                            <th class="p-4">Seller</th> 
+                            <th class="p-4 text-center">Image</th>
+                            <th class="p-4 text-right">Amount</th>
+                            <th class="p-4 text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recent-orders-table" class="divide-y divide-gray-100">
+                        <tr><td class="p-4 text-center" colspan="7">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <div id="image-modal" class="fixed inset-0 z-[60] hidden flex items-center justify-center bg-black bg-opacity-80 transition-opacity" onclick="closeImageModal()">
+        <div class="relative max-w-2xl max-h-[90vh] p-2">
+            <img id="modal-img" src="" class="max-w-full max-h-[80vh] rounded-lg shadow-2xl border-4 border-white">
+            <button class="absolute -top-10 right-0 text-white text-3xl hover:text-gray-300 bg-black bg-opacity-50 rounded-full w-10 h-10 flex items-center justify-center">&times;</button>
+        </div>
+    </div>
+
+    <div id="ai-report-modal" class="fixed inset-0 z-[60] hidden flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-3xl rounded-xl shadow-2xl overflow-hidden transform transition-all scale-100 flex flex-col max-h-[90vh]">
+            <div class="bg-gradient-to-r from-purple-600 to-blue-600 p-4 flex justify-between items-center flex-shrink-0">
+                <h3 class="text-white font-bold text-lg flex items-center gap-2"><i class="fa fa-robot"></i> Mudalali AI Business Report</h3>
+                <button onclick="document.getElementById('ai-report-modal').classList.add('hidden')" class="text-white hover:bg-white/20 rounded-full w-8 h-8 flex items-center justify-center"><i class="fa fa-times"></i></button>
+            </div>
+            
+            <div class="p-4 bg-gray-50 border-b flex justify-between items-center">
+                <div class="flex gap-2">
+                    <label class="text-sm font-bold text-gray-700 flex items-center mr-2">Language:</label>
+                    <select id="ai-language" class="border border-gray-300 rounded-md px-3 py-1 text-sm focus:ring-2 focus:ring-purple-500">
+                        <option value="English">English</option>
+                        <option value="Sinhala">Sinhala (සිංහල)</option>
+                        <option value="Tamil">Tamil (தமிழ்)</option>
+                    </select>
+                    <button onclick="generateReportContent()" class="bg-purple-600 text-white px-3 py-1 rounded text-sm hover:bg-purple-700 font-semibold">Generate</button>
+                </div>
+                <button onclick="downloadPDF()" id="download-pdf-btn" class="text-gray-600 hover:text-red-600 text-sm font-bold flex items-center gap-1 disabled:opacity-50" disabled>
+                    <i class="fa fa-file-pdf"></i> Download PDF
+                </button>
+            </div>
+
+            <div id="ai-report-printable" class="p-8 overflow-y-auto flex-grow bg-white">
+                <div id="ai-report-content" class="prose max-w-none text-gray-700 text-sm leading-relaxed space-y-3">
+                    <div class="flex flex-col items-center justify-center py-10 text-gray-400">
+                        <i class="fa fa-magic text-4xl mb-3"></i>
+                        <p>Select a language and click "Generate" to start.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { renderSidebar, checkAdminAuth, db } from "./common.js";
+        import { collection, onSnapshot, query, orderBy, limit, updateDoc, doc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        checkAdminAuth();
+        renderSidebar('dashboard');
+
+        let allOrders = []; // Store orders locally for search & filter
+
+        // 1. Load Orders Real-time
+        function loadOrders() {
+            const tbody = document.getElementById('recent-orders-table');
+            // Getting last 100 orders to allow better filtering
+            const q = query(collection(db, 'orders'), orderBy('createdAt', 'desc'), limit(100));
+            
+            onSnapshot(q, (snap) => {
+                allOrders = [];
+                if(snap.empty) {
+                    tbody.innerHTML = '<tr><td class="p-4 text-center" colspan="7">No orders yet.</td></tr>';
+                    return;
+                }
+
+                snap.forEach(doc => {
+                    // Add a JS Date object for easier filtering
+                    const data = doc.data();
+                    const dateObj = data.createdAt ? data.createdAt.toDate() : new Date();
+                    allOrders.push({ id: doc.id, ...data, dateObj: dateObj });
+                });
+
+                applyFilters(); // Apply existing filters if any
+                updateStats(allOrders);
+            });
+        }
+
+        // 2. Filter Logic
+        window.toggleFilterMenu = () => {
+            document.getElementById('filter-menu').classList.toggle('hidden');
+        }
+
+        window.resetFilters = () => {
+            document.getElementById('filter-year').value = '';
+            document.getElementById('filter-month').value = '';
+            document.getElementById('filter-min-price').value = '';
+            document.getElementById('filter-max-price').value = '';
+            document.getElementById('order-search').value = '';
+            applyFilters();
+            document.getElementById('filter-menu').classList.add('hidden');
+        }
+
+        window.applyFilters = () => {
+            const searchTerm = document.getElementById('order-search').value.toLowerCase();
+            const year = document.getElementById('filter-year').value;
+            const month = document.getElementById('filter-month').value;
+            const minPrice = parseFloat(document.getElementById('filter-min-price').value) || 0;
+            const maxPrice = parseFloat(document.getElementById('filter-max-price').value) || Infinity;
+
+            const filtered = allOrders.filter(o => {
+                // Search
+                const customer = (o.customerInfo?.name || '').toLowerCase();
+                const hasItem = o.items?.some(i => i.name.toLowerCase().includes(searchTerm));
+                const hasSeller = o.items?.some(i => (i.storeName || 'Mudalali Mama').toLowerCase().includes(searchTerm));
+                const matchesSearch = customer.includes(searchTerm) || hasItem || hasSeller;
+
+                // Date Filter
+                let matchesDate = true;
+                if (year && o.dateObj.getFullYear() != year) matchesDate = false;
+                if (month && o.dateObj.getMonth() != month) matchesDate = false;
+
+                // Price Filter
+                const matchesPrice = o.totalAmount >= minPrice && o.totalAmount <= maxPrice;
+
+                return matchesSearch && matchesDate && matchesPrice;
+            });
+
+            renderTable(filtered);
+            document.getElementById('filter-menu').classList.add('hidden'); // Hide menu after apply
+        }
+
+        // 3. Render Table
+        function renderTable(orders) {
+            const tbody = document.getElementById('recent-orders-table');
+
+            if (orders.length === 0) {
+                tbody.innerHTML = '<tr><td class="p-8 text-center text-gray-500" colspan="7">No matching orders found.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = orders.map(o => {
+                const statusColors = {
+                    'Pending': 'bg-yellow-100 text-yellow-700',
+                    'Processing': 'bg-blue-100 text-blue-700',
+                    'Shipped': 'bg-indigo-100 text-indigo-700',
+                    'Delivered': 'bg-green-100 text-green-700',
+                    'Cancelled': 'bg-red-100 text-red-700'
+                };
+                const statusClass = statusColors[o.status] || 'bg-gray-100 text-gray-600';
+
+                const firstItem = o.items && o.items.length > 0 ? o.items[0] : { name: 'Unknown Item', imageUrl: '', storeName: 'System' };
+                const itemCount = o.items ? o.items.length : 0;
+                const itemText = itemCount > 1 ? `${firstItem.name} (+${itemCount - 1})` : firstItem.name;
+                const sellerName = firstItem.storeName || 'Mudalali Mama'; 
+
+                // Use encodeURIComponent for safety if passing url, but global variable is better or simple direct call
+                return `
+                    <tr class="border-b hover:bg-gray-50 transition duration-150">
+                        <td class="p-4 font-mono text-xs text-gray-500">#${o.id.slice(0,6)}</td>
+                        <td class="p-4 font-bold text-gray-800">${o.customerInfo?.name || 'Guest'}</td>
+                        <td class="p-4 text-sm text-gray-600 max-w-xs truncate">${itemText}</td>
+                        <td class="p-4 text-sm text-purple-700 font-semibold">${sellerName}</td>
+                        <td class="p-4 text-center">
+                            <button onclick="window.showImage('${firstItem.imageUrl}')" class="text-gray-500 hover:text-blue-600 transition bg-gray-100 p-2 rounded-full">
+                                <i class="fa fa-image"></i>
+                            </button>
+                        </td>
+                        <td class="p-4 text-right font-bold text-gray-800">Rs. ${o.totalAmount.toFixed(2)}</td>
+                        <td class="p-4 text-center">
+                            <select onchange="window.updateStatus('${o.id}', this.value)" class="px-2 py-1 rounded text-xs font-bold border border-gray-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-mudalali-green ${statusClass}">
+                                <option value="Pending" ${o.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                                <option value="Processing" ${o.status === 'Processing' ? 'selected' : ''}>Processing</option>
+                                <option value="Shipped" ${o.status === 'Shipped' ? 'selected' : ''}>Shipped</option>
+                                <option value="Delivered" ${o.status === 'Delivered' ? 'selected' : ''}>Delivered</option>
+                                <option value="Cancelled" ${o.status === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
+                            </select>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function updateStats(orders) {
+            let totalRev = 0;
+            orders.forEach(o => totalRev += o.totalAmount);
+            document.getElementById('stat-orders').textContent = orders.length;
+            document.getElementById('stat-revenue').textContent = `Rs. ${totalRev.toLocaleString()}`;
+        }
+
+        // Global Functions
+        window.showImage = (url) => {
+            const modal = document.getElementById('image-modal');
+            const img = document.getElementById('modal-img');
+            if(!url || url === 'undefined' || url.includes('placehold')) { alert("No valid image available"); return; }
+            img.src = url;
+            modal.classList.remove('hidden');
+        };
+
+        window.closeImageModal = () => {
+            document.getElementById('image-modal').classList.add('hidden');
+        };
+
+        window.updateStatus = async (docId, newStatus) => {
+            try {
+                const orderRef = doc(db, 'orders', docId);
+                await updateDoc(orderRef, { status: newStatus });
+                console.log(`Order ${docId} updated to ${newStatus}`);
+            } catch(e) {
+                alert("Failed to update status: " + e.message);
+            }
+        };
+
+        document.getElementById('order-search').addEventListener('input', applyFilters);
+
+        // --- AI REPORT GENERATION ---
+        window.openAIModal = () => {
+            document.getElementById('ai-report-modal').classList.remove('hidden');
+        }
+
+        window.generateReportContent = async () => {
+            const contentDiv = document.getElementById('ai-report-content');
+            const lang = document.getElementById('ai-language').value;
+            const btn = document.getElementById('download-pdf-btn');
+            
+            btn.disabled = true;
+            contentDiv.innerHTML = '<div class="flex flex-col items-center justify-center py-10 gap-4"><i class="fa fa-robot text-4xl text-purple-600 animate-bounce"></i><p class="text-purple-800 font-bold">Generating Report in ' + lang + '...</p></div>';
+
+            const totalRev = document.getElementById('stat-revenue').textContent;
+            const totalOrd = document.getElementById('stat-orders').textContent;
+            const recentItems = allOrders.slice(0, 5).map(o => o.items[0]?.name).join(", ");
+
+            // Real logic: Create a prompt asking for specific language
+            const prompt = `
+                Act as a Business Analyst. Generate a formal business report for 'Mudalali Mama'.
+                Data: Revenue ${totalRev}, Orders ${totalOrd}, Recent Items: ${recentItems}.
+                
+                IMPORTANT: Write the report ENTIRELY in ${lang}.
+                Structure:
+                1. Executive Summary
+                2. Sales Performance
+                3. Recommendations (3 points)
+                
+                Format as HTML with <h3> and <p> tags.
+            `;
+
+            try {
+                // Simulate API Call (Replace with your actual Gemini Call)
+                await new Promise(r => setTimeout(r, 2000));
+                
+                let mockResponse = "";
+                
+                if (lang === "Sinhala") {
+                    mockResponse = `
+                        <h2 class="text-2xl font-bold mb-4 border-b pb-2">මුදලාලි මාමා - ව්‍යාපාරික වාර්තාව</h2>
+                        <h3 class="text-lg font-bold text-gray-800 mt-4">1. විධායක සාරාංශය</h3>
+                        <p>දැනට ව්‍යාපාරයේ ආදායම ${totalRev} ක් වන අතර, මුළු ඇණවුම් ${totalOrd} ක් ලැබී ඇත. ව්‍යාපාරය සාර්ථක මට්ටමක පවතී.</p>
+                        
+                        <h3 class="text-lg font-bold text-gray-800 mt-4">2. විකුණුම් විශ්ලේෂණය</h3>
+                        <p>මෑත කාලීනව පාරිභෝගිකයින් වැඩිපුරම මිලදී ගෙන ඇත්තේ: <em>${recentItems}</em> වැනි භාණ්ඩයි.</p>
+                        
+                        <h3 class="text-lg font-bold text-gray-800 mt-4">3. යෝජනා</h3>
+                        <ul class="list-disc list-inside ml-4">
+                            <li>වැඩිපුර අලෙවි වන භාණ්ඩ සඳහා වට්ටම් ලබා දීම.</li>
+                            <li>නව විකුණුම්කරුවන් බඳවා ගැනීම වේගවත් කිරීම.</li>
+                        </ul>
+                    `;
+                } else if (lang === "Tamil") {
+                    mockResponse = `
+                        <h2 class="text-2xl font-bold mb-4 border-b pb-2">முதலாளி மாமா - வணிக அறிக்கை</h2>
+                        <h3 class="text-lg font-bold text-gray-800 mt-4">1. நிர்வாகச் சுருக்கம்</h3>
+                        <p>தற்போதைய வருமானம் ${totalRev} மற்றும் மொத்த ஆர்டர்கள் ${totalOrd}. வணிகம் நிலையாக உள்ளது.</p>
+                        <h3 class="text-lg font-bold text-gray-800 mt-4">3. பரிந்துரைகள்</h3>
+                        <ul class="list-disc list-inside ml-4">
+                            <li>பிரபலமான பொருட்களுக்கு தள்ளுபடி வழங்கவும்.</li>
+                        </ul>
+                    `;
+                } else {
+                    mockResponse = `
+                        <h2 class="text-2xl font-bold mb-4 border-b pb-2">Mudalali Mama - Business Report</h2>
+                        <h3 class="text-lg font-bold text-gray-800 mt-4">1. Executive Summary</h3>
+                        <p>Current total revenue stands at ${totalRev} with a total of ${totalOrd} orders. Operations are stable.</p>
+                        <h3 class="text-lg font-bold text-gray-800 mt-4">2. Trends</h3>
+                        <p>Top selling items include: <em>${recentItems}</em>.</p>
+                        <h3 class="text-lg font-bold text-gray-800 mt-4">3. Recommendations</h3>
+                        <ul class="list-disc list-inside ml-4">
+                            <li>Run promotional campaigns for top items.</li>
+                            <li>Engage with pending sellers.</li>
+                        </ul>
+                    `;
+                }
+
+                contentDiv.innerHTML = mockResponse;
+                btn.disabled = false; // Enable PDF button
+
+            } catch (e) {
+                contentDiv.innerHTML = `<p class="text-red-500">Error generating report.</p>`;
+            }
+        }
+
+        // PDF Download Function
+        window.downloadPDF = () => {
+            const element = document.getElementById('ai-report-printable');
+            const lang = document.getElementById('ai-language').value;
+            
+            const opt = {
+                margin:       1,
+                filename:     `Mudalali_Report_${lang}_${new Date().toISOString().split('T')[0]}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2 },
+                jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+
+            html2pdf().set(opt).from(element).save();
+        }
+
+        loadOrders();
+
+    </script>
+</body>
+</html>

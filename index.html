@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - Mudalali Mama</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { 'mudalali-green': '#3a6a4a' } } }
+        }
+    </script>
+</head>
+<body class="bg-gray-100 h-screen flex items-center justify-center">
+
+    <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-md">
+        <div class="text-center mb-6">
+            <img src="https://i.ibb.co/1tCywvyP/logo.png" class="h-12 mx-auto" alt="Logo">
+            <h2 class="text-2xl font-bold text-gray-800 mt-2">Admin Portal</h2>
+        </div>
+
+        <form id="login-form" class="space-y-4">
+            <div>
+                <label class="block text-sm font-bold text-gray-700">Email</label>
+                <input type="email" id="email" class="w-full p-3 border rounded focus:ring-2 focus:ring-mudalali-green" required>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700">Password</label>
+                <input type="password" id="password" class="w-full p-3 border rounded focus:ring-2 focus:ring-mudalali-green" required>
+            </div>
+            <button type="submit" class="w-full bg-mudalali-green text-white p-3 rounded font-bold hover:opacity-90">
+                Login securely
+            </button>
+            <p id="error-msg" class="text-red-500 text-sm text-center hidden"></p>
+        </form>
+    </div>
+
+    <script type="module">
+        // මෙන්න මෙතනින් තමයි common.js එකෙන් auth එක ගන්නේ
+        import { auth, checkAdminAuth } from "./common.js";
+        import { signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+        // Login Logic
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const errorP = document.getElementById('error-msg');
+            errorP.classList.add('hidden');
+
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                // checkAdminAuth function will handle the redirect
+            } catch (error) {
+                console.error(error);
+                errorP.textContent = "Invalid Credentials or Access Denied.";
+                errorP.classList.remove('hidden');
+            }
+        });
+
+        // Check if already logged in (No redirect if on login page)
+        checkAdminAuth(false);
+    </script>
+</body>
+</html>

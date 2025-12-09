@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seller Contact Info - Mudalali Mama</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { 'mudalali-green': '#3a6a4a' } } }
+        }
+    </script>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans">
+
+    <div id="sidebar-container"></div>
+
+    <main class="md:ml-64 p-8 mt-12 md:mt-0">
+        
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800">Seller Identity List</h1>
+                <p class="text-sm text-gray-500">Store Name • Owner Name • Email</p>
+            </div>
+            <div class="relative w-64">
+                <input type="text" id="search-input" onkeyup="filterTable()" placeholder="Search Name, Store or Email..." class="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-mudalali-green text-sm">
+                <i class="fa fa-search absolute left-3 top-2.5 text-gray-400"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden border border-gray-200">
+            <table class="w-full text-left text-sm text-gray-600">
+                <thead class="bg-gray-800 text-white uppercase text-xs font-bold">
+                    <tr>
+                        <th class="p-4 w-10">#</th>
+                        <th class="p-4">Store Name (කඩේ නම)</th>
+                        <th class="p-4">Seller Name (අයිතිකරු)</th>
+                        <th class="p-4">Account Email</th>
+                        <th class="p-4 text-center">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="seller-table-body" class="divide-y divide-gray-100">
+                    <tr><td colspan="5" class="p-6 text-center text-gray-400"><i class="fa fa-spinner fa-spin"></i> Loading Data...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="mt-4 text-right">
+             <button onclick="downloadCSV()" class="text-sm font-bold text-mudalali-green hover:underline">
+                <i class="fa fa-download"></i> Download as Excel/CSV
+            </button>
+        </div>
+
+    </main>
+
+    <script type="module">
+        import { renderSidebar, checkAdminAuth, db } from "./common.js";
+        import { collection, query, where, getDocs, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        checkAdminAuth();
+        renderSidebar('sellers'); // Sidebar එකේ Sellers ටැබ් එක active කරන්න
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const publicDataPath = `/artifacts/${appId}/public/data`;
+
+        let sellerData = [];
+
+        async function loadSellerIdentities() {
+            const tableBody = document.getElementById('seller-table-body');
+            
+            try {
+                // 1. Get all Users who are Sellers
+                const q = query(collection(db, "users"), where("isSeller", "==", true));
+                const querySnapshot = await getDocs(q);
+                
+                if (querySnapshot.empty) {
+                    tableBody.innerHTML = '<tr><td colspan="5" class="p-6 text-center">No sellers found.</td></tr>';
+                    return;
+                }
+
+                sellerData = [];
+                
+                // 2. Loop through each seller to find their Store Name
+                // (සමහර විට Store Name එක user එකේම නැති නම්, stores collection එකෙන් ගන්න වෙනවා)
+                const promises = querySnapshot.docs.map(async (userDoc) => {
+                    const userData = userDoc.data();
+                    let storeName = "No Store Created";
+                    let storeId = userDoc.id; // Usually store ID is same as User ID
+
+                    // Try to fetch Store details from 'stores' collection
+                    try {
+                        const storeDocRef = doc(db, publicDataPath, 'stores', storeId);
+                        const storeSnap = await getDoc(storeDocRef);
+                        if (storeSnap.exists()) {
+                            storeName = storeSnap.data().storeName || "Unnamed Store";
+                        } else if (userData.storeName) {
+                            // Backup: check if storeName is in user doc
+                            storeName = userData.storeName;
+                        }
+                    } catch (err) {
+                        console.log("Store fetch error", err);
+                    }
+
+                    return {
+                        id: userDoc.id,
+                        sellerName: userData.name || "Unknown",
+                        email: userData.email || "No Email",
+                        storeName: storeName
+                    };
+                });
+
+                sellerData = await Promise.all(promises);
+                renderTable(sellerData);
+
+            } catch (error) {
+                console.error("Error fetching data:", error);
+                tableBody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-red-500">Error loading data.</td></tr>';
+            }
+        }
+
+        function renderTable(data) {
+            const tableBody = document.getElementById('seller-table-body');
+            let html = '';
+            
+            data.forEach((seller, index) => {
+                html += `
+                    <tr class="hover:bg-gray-50 transition">
+                        <td class="p-4 text-gray-400 font-mono text-xs">${index + 1}</td>
+                        <td class="p-4 font-bold text-gray-800 text-base">${seller.storeName}</td>
+                        <td class="p-4 text-gray-600 font-medium">${seller.sellerName}</td>
+                        <td class="p-4 text-blue-600 font-mono text-xs">${seller.email}</td>
+                        <td class="p-4 text-center">
+                            <button onclick="copyToClipboard('${seller.email}')" class="bg-gray-100 hover:bg-gray-200 text-gray-600 px-3 py-1 rounded text-xs font-bold" title="Copy Email">
+                                <i class="fa fa-copy"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            tableBody.innerHTML = html;
+        }
+
+        // --- Search Function ---
+        window.filterTable = () => {
+            const term = document.getElementById('search-input').value.toLowerCase();
+            const filtered = sellerData.filter(item => 
+                item.storeName.toLowerCase().includes(term) || 
+                item.sellerName.toLowerCase().includes(term) || 
+                item.email.toLowerCase().includes(term)
+            );
+            renderTable(filtered);
+        };
+
+        // --- Utility: Copy Email ---
+        window.copyToClipboard = (text) => {
+            navigator.clipboard.writeText(text);
+            const Toast = Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 1500 });
+            Toast.fire({ icon: 'success', title: 'Email Copied!' });
+        };
+
+        // --- Utility: Download CSV ---
+        window.downloadCSV = () => {
+            let csvContent = "data:text/csv;charset=utf-8,Store Name,Seller Name,Email,User ID\n";
+            sellerData.forEach(row => {
+                csvContent += `"${row.storeName}","${row.sellerName}","${row.email}","${row.id}"\n`;
+            });
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "mudalali_sellers_list.csv");
+            document.body.appendChild(link);
+            link.click();
+        };
+
+        // Initialize
+        loadSellerIdentities();
+
+    </script>
+</body>
+</html>
